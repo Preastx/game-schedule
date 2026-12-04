@@ -1,0 +1,8 @@
+{
+    "name": "praktyki/game-schedule",
+    "description": "Game Schedule – terminarz ligi (czysty PHP)",
+    "require": {
+        "php": ">=8.1",
+        "phpmailer/phpmailer": "^6.9"
+    }
+}
