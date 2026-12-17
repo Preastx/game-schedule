@@ -113,3 +113,119 @@ function update_pending_invitations_role(int $userId, string $squadStatus): void
         [$squadStatus, $userId]
     );
 }
+
+// ---------------------------------------------------------------------------
+// Potwierdzanie i odrzucanie obecności
+// ---------------------------------------------------------------------------
+
+/** Do kiedy gracz podstawowy może odpowiedzieć na zaproszenie (znacznik czasu). */
+function starter_deadline(array $match): int
+{
+    return strtotime($match['starts_at']) - (int) config('league.starter_deadline_hours') * 3600;
+}
+
+/** Liczba potwierdzonych graczy danej drużyny na mecz. */
+function confirmed_count(int $matchId, int $teamId): int
+{
+    return (int) query(
+        "SELECT COUNT(*) FROM invitations i JOIN users u ON u.id = i.user_id
+         WHERE i.match_id = ? AND u.team_id = ? AND i.status = 'confirmed'",
+        [$matchId, $teamId]
+    )->fetchColumn();
+}
+
+function user_invitation(int $matchId, int $userId): ?array
+{
+    return fetch_one('SELECT * FROM invitations WHERE match_id = ? AND user_id = ?', [$matchId, $userId]);
+}
+
+/**
+ * Co gracz może zrobić ze swoim zaproszeniem.
+ * Zasady:
+ *  - podstawowy odpowiada, dopóki nie minął okres zaproszenia
+ *    (league.starter_deadline_hours przed meczem),
+ *  - rezerwowy odpowiada, dopóki mecz się nie zaczął i drużyna nie ma pełnej piątki,
+ *  - potwierdzić można tylko, gdy drużyna nie ma jeszcze pełnej piątki.
+ *
+ * Zwraca ['confirm' => bool, 'decline' => bool, 'info' => ?string].
+ */
+function invitation_options(array $match, array $invitation, int $confirmedInTeam): array
+{
+    $now = time();
+    $max = (int) config('league.max_starters');
+    $full = $confirmedInTeam >= $max;
+
+    if ($now >= strtotime($match['starts_at'])) {
+        return ['confirm' => false, 'decline' => false, 'info' => 'Mecz już się rozpoczął, nie można zmienić odpowiedzi.'];
+    }
+
+    if ($invitation['invited_as'] === 'starter' && $now >= starter_deadline($match)) {
+        return ['confirm' => false, 'decline' => false,
+                'info' => 'Okres zaproszenia minął ' . date('d.m.Y, H:i', starter_deadline($match)) . '.'];
+    }
+
+    $canConfirm = $invitation['status'] !== 'confirmed' && !$full;
+    $canDecline = $invitation['status'] !== 'declined';
+    $info = null;
+
+    if ($invitation['status'] !== 'confirmed' && $full) {
+        $info = 'Twoja drużyna ma już pełną piątkę potwierdzonych graczy.';
+    } elseif ($invitation['invited_as'] === 'starter') {
+        $info = 'Możesz odpowiedzieć do ' . date('d.m.Y, H:i', starter_deadline($match)) . '.';
+    } else {
+        $info = 'Jako rezerwowy możesz odpowiedzieć do rozpoczęcia meczu, dopóki drużyna nie ma pełnej piątki.';
+    }
+
+    return ['confirm' => $canConfirm, 'decline' => $canDecline, 'info' => $info];
+}
+
+/** Odpowiedź gracza na zaproszenie: 'confirmed' albo 'declined'. */
+function respond_to_invitation(array $user, int $matchId, string $answer): ?string
+{
+    if (!in_array($answer, ['confirmed', 'declined'], true)) {
+        return 'Nieprawidłowa odpowiedź.';
+    }
+
+    return transaction(function () use ($user, $matchId, $answer) {
+        // Blokada meczu: dwie równoczesne odpowiedzi nie przekroczą limitu piątki.
+        query('SELECT id FROM matches WHERE id = ? FOR UPDATE', [$matchId]);
+
+        $match = find_match($matchId);
+        $invitation = $match ? user_invitation($matchId, (int) $user['id']) : null;
+        if ($invitation === null) {
+            return 'Nie masz zaproszenia na ten mecz.';
+        }
+
+        if ($invitation['status'] === $answer) {
+            return $answer === 'confirmed' ? 'Obecność jest już potwierdzona.' : 'Zaproszenie jest już odrzucone.';
+        }
+
+        $options = invitation_options($match, $invitation, confirmed_count($matchId, (int) $user['team_id']));
+        $allowed = $answer === 'confirmed' ? $options['confirm'] : $options['decline'];
+        if (!$allowed) {
+            return $options['info'] ?? 'Nie możesz teraz zmienić odpowiedzi.';
+        }
+
+        query(
+            'UPDATE invitations SET status = ?, responded_at = NOW() WHERE id = ?',
+            [$answer, $invitation['id']]
+        );
+        return null;
+    });
+}
+
+/** Nadchodzące mecze, na które gracz jest zaproszony. */
+function upcoming_invitations(int $userId): array
+{
+    return fetch_all(
+        'SELECT i.status, i.invited_as, m.id AS match_id, m.starts_at, h.name AS home_name, a.name AS away_name
+         FROM invitations i
+         JOIN matches m ON m.id = i.match_id
+         JOIN teams h ON h.id = m.home_team_id
+         JOIN teams a ON a.id = m.away_team_id
+         WHERE i.user_id = ? AND m.starts_at > NOW()
+         ORDER BY m.starts_at
+         LIMIT 10',
+        [$userId]
+    );
+}
