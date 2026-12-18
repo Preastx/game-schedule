@@ -229,3 +229,73 @@ function upcoming_invitations(int $userId): array
         [$userId]
     );
 }
+
+// ---------------------------------------------------------------------------
+// Administrator: edycja i usuwanie meczów
+// ---------------------------------------------------------------------------
+
+/** Gracze zaproszeni na mecz – do powiadomień. */
+function match_invitees(int $matchId): array
+{
+    return fetch_all(
+        'SELECT u.* FROM invitations i JOIN users u ON u.id = i.user_id WHERE i.match_id = ?',
+        [$matchId]
+    );
+}
+
+/**
+ * Zmiana drużyn lub terminu meczu, który się jeszcze nie odbył.
+ * Zaproszenia tworzone są od nowa, bo gracze muszą odpowiedzieć na nowy termin lub skład.
+ */
+function update_match(int $matchId, int $homeId, int $awayId, string $startsAt): ?string
+{
+    $match = find_match($matchId);
+    if ($match === null) {
+        return 'Nie znaleziono meczu.';
+    }
+    if (match_is_past($match)) {
+        return 'Nie można edytować meczu, który już się odbył.';
+    }
+    if ($homeId === $awayId) {
+        return 'Drużyny muszą być różne.';
+    }
+    foreach ([$homeId, $awayId] as $teamId) {
+        $team = find_team($teamId);
+        if ($team === null || $team['status'] !== 'approved') {
+            return 'Wybierz drużyny z listy.';
+        }
+    }
+    $timestamp = strtotime($startsAt);
+    if ($timestamp === false) {
+        return 'Podaj prawidłową datę i godzinę meczu.';
+    }
+    if ($timestamp <= time()) {
+        return 'Termin meczu musi być w przyszłości.';
+    }
+    $date = date('Y-m-d H:i:00', $timestamp);
+
+    if ($homeId === (int) $match['home_team_id'] && $awayId === (int) $match['away_team_id']
+        && $date === date('Y-m-d H:i:00', strtotime($match['starts_at']))) {
+        return 'Nie wprowadzono żadnych zmian.';
+    }
+
+    $oldInvitees = match_invitees($matchId);
+
+    transaction(function () use ($matchId, $homeId, $awayId, $date) {
+        query('UPDATE matches SET home_team_id = ?, away_team_id = ?, starts_at = ? WHERE id = ?',
+            [$homeId, $awayId, $date, $matchId]);
+        query('DELETE FROM invitations WHERE match_id = ?', [$matchId]);
+        create_invitations($matchId, [$homeId, $awayId]);
+    });
+
+    // Powiadomienie dla wszystkich – dotychczas i teraz zaproszonych.
+    $recipients = [];
+    foreach (array_merge($oldInvitees, match_invitees($matchId)) as $person) {
+        $recipients[$person['id']] = $person;
+    }
+    $updated = find_match($matchId);
+    foreach ($recipients as $person) {
+        notify_match_changed($person, $match, $updated);
+    }
+    return null;
+}

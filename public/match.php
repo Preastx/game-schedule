@@ -62,6 +62,11 @@ view('header', ['title' => $match['home_name'] . ' – ' . $match['away_name']])
 ?>
 <div class="d-flex justify-content-between align-items-center mb-3 gap-2 flex-wrap">
     <a href="calendar.php">&larr; Terminarz</a>
+    <?php if ($user['role'] === 'admin' && !$isPast): ?>
+        <div class="d-flex gap-2">
+            <a class="btn btn-sm btn-outline-primary" href="match_edit.php?id=<?= $matchId ?>">Edytuj mecz</a>
+        </div>
+    <?php endif; ?>
 </div>
 
 <div class="card mb-4">

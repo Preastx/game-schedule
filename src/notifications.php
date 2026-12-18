@@ -118,3 +118,24 @@ function notify_player_status_changed(array $player, string $teamName, string $s
         . mail_footer()
     );
 }
+
+function match_title(array $match): string
+{
+    return $match['home_name'] . ' – ' . $match['away_name'];
+}
+
+function notify_match_changed(array $person, array $old, array $new): void
+{
+    send_mail(
+        $person['email'],
+        full_name($person),
+        'Zmiana meczu ' . match_title($old),
+        "Cześć " . $person['first_name'] . ",\n\n"
+        . "Administrator ligi zmienił mecz.\n\n"
+        . "Było: " . match_title($old) . ", " . format_datetime($old['starts_at']) . "\n"
+        . "Jest: " . match_title($new) . ", " . format_datetime($new['starts_at']) . "\n\n"
+        . "Wcześniejsze odpowiedzi na zaproszenie zostały wyzerowane. Jeśli jesteś zaproszony, "
+        . "potwierdź lub odrzuć obecność ponownie:\n" . app_url('match.php?id=' . (int) $new['id'])
+        . mail_footer()
+    );
+}
