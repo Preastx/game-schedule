@@ -299,3 +299,22 @@ function update_match(int $matchId, int $homeId, int $awayId, string $startsAt):
     }
     return null;
 }
+
+function delete_match(int $matchId): ?string
+{
+    $match = find_match($matchId);
+    if ($match === null) {
+        return 'Nie znaleziono meczu.';
+    }
+    if (match_is_past($match)) {
+        return 'Nie można usunąć meczu, który już się odbył.';
+    }
+
+    $invitees = match_invitees($matchId);
+    query('DELETE FROM matches WHERE id = ?', [$matchId]);
+
+    foreach ($invitees as $person) {
+        notify_match_cancelled($person, $match);
+    }
+    return null;
+}

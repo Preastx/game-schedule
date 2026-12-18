@@ -16,6 +16,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         redirect('match.php?id=' . $matchId);
     }
 
+    if ($action === 'delete' && $user['role'] === 'admin') {
+        $error = delete_match($matchId);
+        if ($error === null) {
+            flash('success', 'Mecz został usunięty. Zaproszeni gracze dostali powiadomienie.');
+            redirect('calendar.php');
+        }
+        flash('danger', $error);
+        redirect('match.php?id=' . $matchId);
+    }
+
     http_response_code(403);
     exit('Nie masz uprawnień do tej akcji.');
 }
@@ -65,6 +75,11 @@ view('header', ['title' => $match['home_name'] . ' – ' . $match['away_name']])
     <?php if ($user['role'] === 'admin' && !$isPast): ?>
         <div class="d-flex gap-2">
             <a class="btn btn-sm btn-outline-primary" href="match_edit.php?id=<?= $matchId ?>">Edytuj mecz</a>
+            <form method="post" data-confirm="Usunąć mecz <?= e($match['home_name'] . ' – ' . $match['away_name']) ?>? Zaproszeni gracze dostaną powiadomienie o odwołaniu.">
+                <?= csrf_field() ?>
+                <input type="hidden" name="action" value="delete">
+                <button class="btn btn-sm btn-outline-danger">Usuń mecz</button>
+            </form>
         </div>
     <?php endif; ?>
 </div>

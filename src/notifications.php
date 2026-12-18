@@ -139,3 +139,16 @@ function notify_match_changed(array $person, array $old, array $new): void
         . mail_footer()
     );
 }
+
+function notify_match_cancelled(array $person, array $match): void
+{
+    send_mail(
+        $person['email'],
+        full_name($person),
+        'Mecz odwołany: ' . match_title($match),
+        "Cześć " . $person['first_name'] . ",\n\n"
+        . "Administrator ligi odwołał mecz " . match_title($match) . " zaplanowany na "
+        . format_datetime($match['starts_at']) . "."
+        . mail_footer()
+    );
+}
