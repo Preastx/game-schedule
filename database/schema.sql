@@ -1,5 +1,7 @@
 -- Game Schedule – struktura bazy danych (MySQL / MariaDB)
 
+SET NAMES utf8mb4;
+
 CREATE DATABASE IF NOT EXISTS game_schedule
     CHARACTER SET utf8mb4 COLLATE utf8mb4_polish_ci;
 USE game_schedule;

@@ -3,6 +3,7 @@
 -- Hasło pozostałych kont: Haslo123!
 
 USE game_schedule;
+SET NAMES utf8mb4;
 
 INSERT INTO teams (id, name, status) VALUES
     (1, 'Orły',   'approved'),
