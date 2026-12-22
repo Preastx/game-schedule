@@ -14,6 +14,11 @@ $GLOBALS['config'] = require $configFile;
 
 date_default_timezone_set($GLOBALS['config']['app']['timezone'] ?? 'Europe/Warsaw');
 
+// Nagłówki bezpieczeństwa.
+header('X-Frame-Options: DENY');
+header('X-Content-Type-Options: nosniff');
+header('Referrer-Policy: same-origin');
+
 // Biblioteki z Composera (PHPMailer), jeśli zostały zainstalowane.
 if (is_file(ROOT_DIR . '/vendor/autoload.php')) {
     require ROOT_DIR . '/vendor/autoload.php';
