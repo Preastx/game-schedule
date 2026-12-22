@@ -8,6 +8,8 @@ return [
         // Pełny adres katalogu public – potrzebny w linkach w e-mailach.
         'url'      => 'http://localhost/game-schedule/public',
         'timezone' => 'Europe/Warsaw',
+        // true tylko podczas pracy nad aplikacją – pokazuje szczegóły błędów.
+        'debug'    => false,
     ],
 
     'db' => [
