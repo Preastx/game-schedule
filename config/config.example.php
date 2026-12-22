@@ -24,6 +24,12 @@ return [
         'starter_deadline_hours'=> 48,  // do ilu godzin przed meczem podstawowy może odpowiedzieć
     ],
 
+    // Ochrona przed zgadywaniem haseł
+    'security' => [
+        'max_login_attempts'  => 5,   // nieudane próby logowania na jeden e-mail...
+        'login_lock_minutes'  => 15,  // ...w ciągu tylu minut blokują logowanie
+    ],
+
     'mail' => [
         // false = e-maile nie są wysyłane, tylko zapisywane w storage/mail.log
         'enabled'    => false,

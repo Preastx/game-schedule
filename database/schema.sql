@@ -6,6 +6,7 @@ CREATE DATABASE IF NOT EXISTS game_schedule
     CHARACTER SET utf8mb4 COLLATE utf8mb4_polish_ci;
 USE game_schedule;
 
+DROP TABLE IF EXISTS login_attempts;
 DROP TABLE IF EXISTS invitations;
 DROP TABLE IF EXISTS matches;
 DROP TABLE IF EXISTS users;
@@ -66,4 +67,13 @@ CREATE TABLE invitations (
         REFERENCES matches (id) ON DELETE CASCADE,
     CONSTRAINT fk_inv_user FOREIGN KEY (user_id)
         REFERENCES users (id) ON DELETE CASCADE
+) ENGINE=InnoDB;
+
+-- Nieudane próby logowania – ochrona przed zgadywaniem haseł.
+CREATE TABLE login_attempts (
+    id            INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    email         VARCHAR(150) NOT NULL,
+    ip_address    VARCHAR(45)  NOT NULL,
+    attempted_at  DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    KEY idx_login_attempts_email (email, attempted_at)
 ) ENGINE=InnoDB;

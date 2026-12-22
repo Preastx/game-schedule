@@ -61,6 +61,13 @@ function login_block_reason(array $user): ?string
  */
 function attempt_login(string $email, string $password): ?string
 {
+    $max = (int) config('security.max_login_attempts', 5);
+    $minutes = (int) config('security.login_lock_minutes', 15);
+
+    if (recent_failed_logins($email, $minutes) >= $max) {
+        return 'Zbyt wiele nieudanych prób logowania. Spróbuj ponownie za ' . $minutes . ' minut.';
+    }
+
     $user = fetch_one(
         'SELECT u.*, t.status AS team_status
          FROM users u LEFT JOIN teams t ON t.id = u.team_id
@@ -69,8 +76,13 @@ function attempt_login(string $email, string $password): ?string
     );
 
     if ($user === null || !password_verify($password, $user['password_hash'])) {
+        query('INSERT INTO login_attempts (email, ip_address) VALUES (?, ?)',
+            [$email, $_SERVER['REMOTE_ADDR'] ?? '']);
         return 'Nieprawidłowy e-mail lub hasło.';
     }
+
+    // Poprawne hasło – czyścimy licznik nieudanych prób.
+    query('DELETE FROM login_attempts WHERE email = ?', [$email]);
 
     $reason = login_block_reason($user);
     if ($reason !== null) {
@@ -83,6 +95,14 @@ function attempt_login(string $email, string $password): ?string
     unset($GLOBALS['current_user']);
 
     return null;
+}
+
+function recent_failed_logins(string $email, int $minutes): int
+{
+    return (int) query(
+        'SELECT COUNT(*) FROM login_attempts WHERE email = ? AND attempted_at > NOW() - INTERVAL ? MINUTE',
+        [$email, $minutes]
+    )->fetchColumn();
 }
 
 function logout_user(): void
