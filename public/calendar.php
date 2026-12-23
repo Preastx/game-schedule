@@ -54,7 +54,9 @@ view('header', ['title' => 'Terminarz']);
 document.addEventListener('DOMContentLoaded', function () {
     const calendar = new FullCalendar.Calendar(document.getElementById('calendar'), {
         locale: 'pl',
-        initialView: 'dayGridMonth',
+        // Na telefonie lista meczów jest czytelniejsza niż siatka miesiąca.
+        initialView: window.innerWidth < 768 ? 'listMonth' : 'dayGridMonth',
+        noEventsContent: 'Brak meczów w tym miesiącu',
         firstDay: 1,
         height: 'auto',
         headerToolbar: {
