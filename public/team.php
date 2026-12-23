@@ -46,7 +46,7 @@ $renderPlayer = function (array $member) use ($isCaptain, $user, $startersFull):
             <?php if ($isSelf): ?><span class="text-muted small">(Ty)</span><?php endif; ?>
         </td>
         <?php if ($isCaptain): ?>
-            <td class="small text-muted"><?= e($member['email']) ?></td>
+            <td class="small text-muted d-none d-md-table-cell"><?= e($member['email']) ?></td>
             <td class="text-end text-nowrap">
                 <?php if ($member['squad_status'] === 'reserve'): ?>
                     <form method="post" class="d-inline">
@@ -85,7 +85,7 @@ view('header', ['title' => 'Moja drużyna']);
 <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
     <h1 class="h3 mb-0">Drużyna <?= e($user['team_name']) ?></h1>
     <?php if ($isCaptain): ?>
-        <form method="post" class="d-flex gap-2">
+        <form method="post" class="d-flex gap-2 rename-form">
             <?= csrf_field() ?>
             <input type="hidden" name="action" value="rename">
             <input class="form-control form-control-sm" name="team_name" value="<?= e($user['team_name']) ?>"
@@ -105,15 +105,15 @@ view('header', ['title' => 'Moja drużyna']);
             <?php if (!$groups['candidate']): ?>
                 <p class="text-muted p-3 mb-0">Brak nowych zgłoszeń.</p>
             <?php else: ?>
-                <table class="table mb-0">
+                <div class="table-responsive"><table class="table mb-0">
                     <tbody>
                     <?php foreach ($groups['candidate'] as $candidate): ?>
                         <tr>
-                            <td><?= e(full_name($candidate)) ?></td>
-                            <td class="small text-muted"><?= e($candidate['email']) ?></td>
-                            <td class="small text-muted">zgłoszenie: <?= e(format_datetime($candidate['created_at'])) ?></td>
-                            <td class="text-end text-nowrap">
-                                <form method="post" class="d-inline-flex gap-1">
+                            <td><?= e(full_name($candidate)) ?><div class="small text-muted d-md-none"><?= e($candidate['email']) ?></div></td>
+                            <td class="small text-muted d-none d-md-table-cell"><?= e($candidate['email']) ?></td>
+                            <td class="small text-muted d-none d-lg-table-cell">zgłoszenie: <?= e(format_datetime($candidate['created_at'])) ?></td>
+                            <td class="text-end">
+                                <form method="post" class="d-inline-flex gap-1 mb-1">
                                     <?= csrf_field() ?>
                                     <input type="hidden" name="action" value="accept">
                                     <input type="hidden" name="user_id" value="<?= (int) $candidate['id'] ?>">
@@ -134,7 +134,7 @@ view('header', ['title' => 'Moja drużyna']);
                         </tr>
                     <?php endforeach; ?>
                     </tbody>
-                </table>
+                </table></div>
             <?php endif; ?>
         </div>
     </div>
@@ -154,11 +154,11 @@ view('header', ['title' => 'Moja drużyna']);
                     <?php if (!$groups[$status]): ?>
                         <p class="text-muted p-3 mb-0">Brak graczy.</p>
                     <?php else: ?>
-                        <table class="table mb-0">
+                        <div class="table-responsive"><table class="table mb-0">
                             <tbody>
                             <?php foreach ($groups[$status] as $member) { $renderPlayer($member); } ?>
                             </tbody>
-                        </table>
+                        </table></div>
                     <?php endif; ?>
                 </div>
             </div>

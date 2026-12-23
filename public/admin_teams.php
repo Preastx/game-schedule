@@ -32,7 +32,7 @@ view('header', ['title' => 'Drużyny']);
         <?php if (!$pending): ?>
             <p class="text-muted p-3 mb-0">Brak nowych drużyn.</p>
         <?php else: ?>
-            <table class="table mb-0">
+            <div class="table-responsive"><table class="table mb-0">
                 <thead><tr><th>Drużyna</th><th>Kapitan</th><th>Zgłoszona</th><th></th></tr></thead>
                 <tbody>
                 <?php foreach ($pending as $team): ?>
@@ -58,7 +58,7 @@ view('header', ['title' => 'Drużyny']);
                     </tr>
                 <?php endforeach; ?>
                 </tbody>
-            </table>
+            </table></div>
         <?php endif; ?>
     </div>
 </div>
@@ -69,7 +69,7 @@ view('header', ['title' => 'Drużyny']);
         <?php if (!$approved): ?>
             <p class="text-muted p-3 mb-0">Brak drużyn.</p>
         <?php else: ?>
-            <table class="table mb-0">
+            <div class="table-responsive"><table class="table mb-0">
                 <thead><tr><th>Drużyna</th><th>Kapitan</th><th class="text-center">Podstawowi</th><th class="text-center">Rezerwowi</th><th class="text-center">Kandydaci</th></tr></thead>
                 <tbody>
                 <?php foreach ($approved as $team): ?>
@@ -82,7 +82,7 @@ view('header', ['title' => 'Drużyny']);
                     </tr>
                 <?php endforeach; ?>
                 </tbody>
-            </table>
+            </table></div>
         <?php endif; ?>
     </div>
 </div>
