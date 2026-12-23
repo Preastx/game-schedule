@@ -118,7 +118,7 @@ view('header', ['title' => 'Moja drużyna']);
                                     <input type="hidden" name="action" value="accept">
                                     <input type="hidden" name="user_id" value="<?= (int) $candidate['id'] ?>">
                                     <select class="form-select form-select-sm" name="status" aria-label="Status gracza">
-                                        <option value="starter" <?= $startersFull ? 'disabled' : '' ?>>skład podstawowy<?= $startersFull ? ' (pełny)' : '' ?></option>
+                                        <option value="starter" <?= $startersFull ? 'disabled' : '' ?>>podstawowy<?= $startersFull ? ' (pełny)' : '' ?></option>
                                         <option value="reserve" <?= $startersFull ? 'selected' : '' ?>>rezerwowy</option>
                                     </select>
                                     <button class="btn btn-sm btn-success">Potwierdź</button>
