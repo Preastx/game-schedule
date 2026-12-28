@@ -35,3 +35,11 @@ VALUES (1, 1, 2, DATE_ADD(DATE(NOW()), INTERVAL 7 DAY) + INTERVAL 18 HOUR, 2);
 INSERT INTO invitations (match_id, user_id, invited_as)
 SELECT 1, id, squad_status FROM users
 WHERE team_id IN (1, 2) AND squad_status IN ('starter', 'reserve');
+
+-- Mecz, który już się odbył (do pokazania w kalendarzu na szaro).
+INSERT INTO matches (id, home_team_id, away_team_id, starts_at, created_by)
+VALUES (2, 2, 1, DATE_SUB(DATE(NOW()), INTERVAL 3 DAY) + INTERVAL 19 HOUR, 9);
+
+INSERT INTO invitations (match_id, user_id, invited_as, status, responded_at)
+SELECT 2, id, squad_status, 'confirmed', DATE_SUB(NOW(), INTERVAL 5 DAY) FROM users
+WHERE team_id IN (1, 2) AND squad_status = 'starter';
